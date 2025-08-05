@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeamSync - Gestão de Equipe Mobile</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TeamSync">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 414px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .header .subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .sync-status {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+        }
+
+        .sync-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+
+        .sync-indicator.offline {
+            background: #f44336;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 15px 8px;
+            text-align: center;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.8rem;
+            color: #666;
+            white-space: nowrap;
+            min-width: 80px;
+        }
+
+        .nav-tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            background: #f8f9ff;
+        }
+
+        .nav-tab:hover {
+            background: #f5f5f5;
+        }
+
+        /* Content Areas */
+        .content {
+            padding: 20px;
+            min-height: calc(100vh - 200px);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Team Member Cards */
+        .team-member {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .team-member:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .member-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .member-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .member-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .member-details h3 {
+            font-size: 1rem;
+            margin-bottom: 2px;
+            color: #333;
+        }
+
+        .member-role {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-online {
+            background: #e8f5e8;
+            color: #4CAF50;
+        }
+
+        .status-offline {
+            background: #ffeaea;
+            color: #f44336;
+        }
+
+        .status-busy {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .member-tasks {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        /* Task Management */
+        .task-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .task-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        .task-priority {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        .priority-high {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .priority-medium {
+            background: #fff3e0;
+            color: #ff9800;
+        }
+
+        .priority-low {
+            background: #e8f5e8;
+            color: #4CAF50;
+        }
+
+        .task-assignee {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .task-progress {
+            background: #f0f0f0;
+            border-radius: 10px;
+            height: 6px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .task-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .task-due {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        /* Reports */
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .chart-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .chart-placeholder {
+            height: 200px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-style: italic;
+            text-align: center;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.4);
+        }
+
+        .fab:active {
+            transform: scale(0.95);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1001;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.show {
+            display: flex;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            width: 90%;
+            max-width: 350px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #eee;
+        }
+
+        /* Activity Feed */
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.3s ease;
+        }
+
+        .activity-item:hover {
+            background: #f9f9f9;
+        }
+
+        .activity-icon {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #e3f2fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            color: #1976d2;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 5px;
+        }
+
+        .activity-time {
+            font-size: 0.8rem;
+            color: #999;
+        }
+
+        /* Offline indicator */
+        .offline-banner {
+            background: #f44336;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            font-size: 0.9rem;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        .offline-banner.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); }
+            to { transform: translateY(0); }
+        }
+
+        /* Loading indicator */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 414px) {
+            .container {
+                max-width: 100%;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .fab {
+                right: 15px;
+                bottom: 15px;
+            }
+
+            .nav-tab {
+                font-size: 0.75rem;
+                padding: 12px 6px;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 320px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .nav-tab {
+                font-size: 0.7rem;
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            .container {
+                background: #1a1a1a;
+                color: #fff;
+            }
+
+            .team-member, .task-item, .chart-container {
+                background: #2d2d2d;
+                border-color: #444;
+            }
+
+            .modal-content {
+                background: #2d2d2d;
+                color: #fff;
+            }
+
+            .form-input, .form-select, .form-textarea {
+                background: #333;
+                border-color: #555;
+                color: #fff;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            .header, .nav-tabs, .fab, .modal {
+                display: none;
+            }
+
+            .container {
+                box-shadow: none;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Offline Banner -->
+        <div class="offline-banner" id="offlineBanner">
+            📡 Modo Offline - Os dados serão sincronizados quando voltar online
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <div class="sync-status">
+                <div class="sync-indicator" id="syncIndicator"></div>
+                <span id="syncStatus">Online</span>
+            </div>
+            <h1>TeamSync</h1>
+            <div class="subtitle">Gestão de Equipe Mobile</div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="showTab('team')">👥 Equipe</button>
+            <button class="nav-tab" onclick="showTab('tasks')">✅ Tarefas</button>
+            <button class="nav-tab" onclick="showTab('reports')">📈 Relatórios</button>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-number" id="totalMembers">12</span>
+                        <div class="stat-label">Membros da Equipe</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="activeTasks">28</span>
+                        <div class="stat-label">Tarefas Ativas</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="completedTasks">45</span>
+                        <div class="stat-label">Tarefas Concluídas</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="productivity">87%</span>
+                        <div class="stat-label">Produtividade</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 15px; color: #333;">Atividade Recente</h3>
+                <div id="activityFeed">
+                    <div class="activity-item">
+                        <div class="activity-icon">✅</div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong>Maria Silva</strong> concluiu a tarefa "Revisão do relatório mensal"</div>
+                            <div class="activity-time">há 15 minutos</div>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon">📝</div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong>João Santos</strong> criou uma nova tarefa "Implementar nova funcionalidade"</div>
+                            <div class="activity-time">há 1 hora</div>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon">🎯</div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong>Ana Costa</strong> atualizou o progresso para 75%</div>
+                            <div class="activity-time">há 2 horas</div>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon">👤</div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong>Carlos Lima</strong> entrou online</div>
+                            <div class="activity-time">há 3 horas</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Tab -->
+            <div id="team" class="tab-content">
+                <div class="loading" id="teamLoading">
+                    <div class="spinner"></div>
+                    Carregando equipe...
+                </div>
+                <div id="teamMembers">
+                    <!-- Team members will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Tasks Tab -->
+            <div id="tasks" class="tab-content">
+                <div class="loading" id="tasksLoading">
+                    <div class="spinner"></div>
+                    Carregando tarefas...
+                </div>
+                <div id="taskList">
+                    <!-- Tasks will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="reports" class="tab-content">
+                <div class="chart-container">
+                    <div class="chart-title">Produtividade da Equipe (Últimos 7 dias)</div>
+                    <div class="chart-placeholder">📊 Gráfico de Produtividade<br><small>Dados em tempo real</small></div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Status das Tarefas</div>
+                    <div class="chart-placeholder">📈 Distribuição de Status<br><small>Ativas vs Concluídas</small></div>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">Performance por Membro</div>
+                    <div class="chart-placeholder">📊 Ranking de Performance<br><small>Top performers da equipe</small></div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Tendências Mensais</div>
+                    <div class="chart-placeholder">📈 Evolução da Produtividade<br><small>Comparativo mensal</small></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Action Button -->
+        <button class="fab" onclick="openModal('taskModal')" title="Criar Nova Tarefa">➕</button>
+
+        <!-- New Task Modal -->
+        <div class="modal" id="taskModal">
+            <div class="modal-content">
+                <div class="modal-title">Nova Tarefa</div>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label class="form-label">Título da Tarefa *</label>
+                        <input type="text" class="form-input" id="taskTitle" required placeholder="Digite o título da tarefa">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Descrição</label>
+                        <textarea class="form-textarea" id="taskDescription" placeholder="Descreva os detalhes da tarefa"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Responsável *</label>
+                        <select class="form-select" id="taskAssignee" required>
+                            <option value="">Selecione um membro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Prioridade *</label>
+                        <select class="form-select" id="taskPriority" required>
+                            <option value="low">Baixa</option>
+                            <option value="medium" selected>Média</option>
+                            <option value="high">Alta</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Data de Vencimento *</label>
+                        <input type="date" class="form-input" id="taskDueDate" required>
+                    </div>
+                    
+                    <div class="modal-buttons">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('taskModal')">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Criar Tarefa</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage (simulating offline capability)
+        let teamData = [
+            { id: 1, name: 'Maria Silva', role: 'Desenvolvedora Frontend', status: 'online', avatar: 'MS', tasksCompleted: 15, tasksActive: 3 },
+            { id: 2, name: 'João Santos', role: 'Desenvolvedor Backend', status: 'busy', avatar: 'JS', tasksCompleted: 12, tasksActive: 5 },
+            { id: 3, name: 'Ana Costa', role: 'UX Designer', status: 'online', avatar: 'AC', tasksCompleted: 18, tasksActive: 2 },
+            { id: 4, name: 'Carlos Lima', role: 'DevOps Engineer', status: 'offline', avatar: 'CL', tasksCompleted: 10, tasksActive: 1 },
+            { id: 5, name: 'Fernanda Rocha', role: 'QA Tester', status: 'online', avatar: 'FR', tasksCompleted: 20, tasksActive: 4 },
+            { id: 6, name: 'Roberto Alves', role: 'Product Manager', status: 'busy', avatar: 'RA', tasksCompleted: 8, tasksActive: 6 },
+            { id: 7, name: 'Juliana Oliveira', role: 'Scrum Master', status: 'online', avatar: 'JO', tasksCompleted: 14, tasksActive: 3 },
+            { id: 8, name: 'Pedro Martins', role: 'Desenvolvedor Mobile', status: 'online', avatar: 'PM', tasksCompleted: 16, tasksActive: 2 }
+        ];
+
+        let tasksData = [
+            { id: 1, title: 'Implementar autenticação', description: 'Desenvolver sistema de login com JWT', assignee: 'João Santos', priority: 'high', progress: 75, dueDate: '2025-08-10' },
+            { id: 2, title: 'Design da tela inicial', description: 'Criar mockups da homepage responsiva', assignee: 'Ana Costa', priority: 'medium', progress: 100, dueDate: '2025-08-08' },
+            { id: 3, title: 'Testes de performance', description: 'Executar testes de carga e stress', assignee: 'Fernanda Rocha', priority: 'high', progress: 25, dueDate: '2025-08-12' },
+            { id: 4, title: 'Deploy em produção', description: 'Configurar ambiente de produção no AWS', assignee: 'Carlos Lima', priority: 'medium', progress: 50, dueDate: '2025-08-15' },
+            { id: 5, title: 'Documentação da API', description: 'Criar documentação técnica completa', assignee: 'João Santos', priority: 'low', progress: 30, dueDate: '2025-08-20' },
+            { id: 6, title: 'App Mobile iOS', description: 'Desenvolver versão nativa para iOS', assignee: 'Pedro Martins', priority: 'high', progress: 60, dueDate: '2025-08-25' },
+            { id: 7, title: 'Sprint Planning', description: 'Planejamento da próxima sprint', assignee: 'Juliana Oliveira', priority: 'medium', progress: 90, dueDate: '2025-08-07' },
+            { id: 8, title: 'Code Review', description: 'Revisar código do módulo de pagamentos', assignee: 'Roberto Alves', priority: 'high', progress: 0, dueDate: '2025-08-09' }
+        ];
+
+        let isOnline = navigator.onLine;
+        let pendingSync = [];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+            checkOnlineStatus();
+        });
+
+        function initializeApp() {
+            showLoadingForTeam();
+            showLoadingForTasks();
+            
+            setTimeout(() => {
+                loadTeamMembers();
+                loadTasks();
+                updateStats();
+                populateAssigneeSelect();
+                setDefaultDate();
+            }, 1000); // Simulate loading time
+        }
+
+        function setupEventListeners() {
+            // Form submission
+            document.getElementById('taskForm').addEventListener('submit', handleTaskSubmission);
+            
+            // Online/offline detection
+            window.addEventListener('online', () => {
+                isOnline = true;
+                updateSyncStatus();
+                syncPendingData();
+            });
+            
+            window.addEventListener('offline', () => {
+                isOnline = false;
+                updateSyncStatus();
+            });
+
+            // Close modal on outside click
+            document.getElementById('taskModal').addEventListener('click', (e) => {
+                if (e.target.classList.contains('modal')) {
+                    closeModal('taskModal');
+                }
+            });
+        }
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all nav tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked nav tab
+            event.target.classList.add('active');
+        }
+
+        function showLoadingForTeam() {
+            document.getElementById('teamLoading').classList.add('show');
+        }
+
+        function showLoadingForTasks() {
+            document.getElementById('tasksLoading').classList.add('show');
+        }
+
+        function hideLoadingForTeam() {
+            document.getElementById('teamLoading').classList.remove('show');
+        }
+
+        function hideLoadingForTasks() {
+            document.getElementById('tasksLoading').classList.remove('show');
+        }
+
+        function loadTeamMembers() {
+            const container = document.getElementById('teamMembers');
+            container.innerHTML = '';
+            
+            teamData.forEach(member => {
+                const memberElement = document.createElement('div');
+                memberElement.className = 'team-member';
+                memberElement.innerHTML = `
+                    <div class="member-header">
+                        <div class="member-info">
+                            <div class="member-avatar">${member.avatar}</div>
+                            <div class="member-details">
+                                <h3>${member.name}</h3>
+                                <div class="member-role">${member.role}</div>
+                            </div>
+                        </div>
+                        <div class="status-badge status-${member.status}">${getStatusText(member.status)}</div>
+                    </div>
+                    <div class="member-tasks">
+                        <span>✅ Concluídas: ${member.tasksCompleted}</span>
+                        <span>🔄 Ativas: ${member.tasksActive}</span>
+                    </div>
+                `;
+                container.appendChild(memberElement);
+            });
+
+            hideLoadingForTeam();
+        }
+
+        function loadTasks() {
+            const container = document.getElementById('taskList');
+            container.innerHTML = '';
+            
+            tasksData.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                taskElement.innerHTML = `
+                    <div class="task-header">
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-priority priority-${task.priority}">${getPriorityText(task.priority)}</div>
+                    </div>
+                    <div class="task-assignee">👤 ${task.assignee}</div>
+                    <div class="task-progress">
+                        <div class="task-progress-bar" style="width: ${task.progress}%"></div>
+                    </div>
+                    <div class="task-due">📅 Vencimento: ${formatDate(task.dueDate)} | Progresso: ${task.progress}%</div>
+                `;
+                container.appendChild(taskElement);
+            });
+
+            hideLoadingForTasks();
+        }
+
+        function populateAssigneeSelect() {
+            const select = document.getElementById('taskAssignee');
+            select.innerHTML = '<option value="">Selecione um membro</option>';
+            
+            teamData.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member.name;
+                option.textContent = member.name;
+                select.appendChild(option);
+            });
+        }
+
+        function setDefaultDate() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const dateString = tomorrow.toISOString().split('T')[0];
+            document.getElementById('taskDueDate').value = dateString;
+        }
+
+        function updateStats() {
+            document.getElementById('totalMembers').textContent = teamData.length;
+            document.getElementById('activeTasks').textContent = tasksData.filter(task => task.progress < 100).length;
+            document.getElementById('completedTasks').textContent = tasksData.filter(task => task.progress === 100).length;
+            
+            const avgProgress = tasksData.reduce((sum, task) => sum + task.progress, 0) / tasksData.length;
+            document.getElementById('productivity').textContent = Math.round(avgProgress) + '%';
+        }
+
+        function handleTaskSubmission(e) {
+            e.preventDefault();
+            
+            const newTask = {
+                id: tasksData.length + 1,
+                title: document.getElementById('taskTitle').value,
+                description: document.getElementById('taskDescription').value,
+                assignee: document.getElementById('taskAssignee').value,
+                priority: document.getElementById('taskPriority').value,
+                progress: 0,
+                dueDate: document.getElementById('taskDueDate').value
+            };
+            
+            if (isOnline) {
+                // Simulate API call
+                saveTask(newTask);
+            } else {
+                // Store for later sync
+                pendingSync.push({ type: 'createTask', data: newTask });
+                saveTask(newTask);
+                showOfflineMessage();
+            }
+            
+            closeModal('taskModal');
+            document.getElementById('taskForm').reset();
+            setDefaultDate();
+        }
+
+        function saveTask(task) {
+            tasksData.unshift(task); // Add to beginning
+            loadTasks();
+            updateStats();
+            addActivityFeed(`Nova tarefa "${task.title}" criada para ${task.assignee}`);
+        }
+
+        function addActivityFeed(message) {
+            const feed = document.getElementById('activityFeed');
+            const activityItem = document.createElement('div');
+            activityItem.className = 'activity-item';
+            activityItem.innerHTML = `
+                <div class="activity-icon">📝</div>
+                <div class="activity-content">
+                    <div class="activity-text">${message}</div>
+                    <div class="activity-time">agora</div>
+                </div>
+            `;
+            feed.insertBefore(activityItem, feed.firstChild);
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
+        function checkOnlineStatus() {
+            updateSyncStatus();
+            setInterval(updateSyncStatus, 5000); // Check every 5 seconds
+        }
+
+        function updateSyncStatus() {
+            const indicator = document.getElementById('syncIndicator');
+            const status = document.getElementById('syncStatus');
+            const banner = document.getElementById('offlineBanner');
+            
+            if (isOnline) {
+                indicator.classList.remove('offline');
+                status.textContent = 'Online';
+                banner.classList.remove('show');
+            } else {
+                indicator.classList.add('offline');
+                status.textContent = 'Offline';
+                banner.classList.add('show');
+            }
+        }
+
+        function syncPendingData() {
+            if (pendingSync.length > 0) {
+                console.log('Sincronizando dados pendentes...', pendingSync);
+                // Simulate API sync
+                setTimeout(() => {
+                    pendingSync = [];
+                    addActivityFeed('📡 Dados sincronizados com sucesso');
+                }, 2000);
+            }
+        }
+
+        function showOfflineMessage() {
+            addActivityFeed('📡 Ação salva localmente - será sincronizada quando voltar online');
+        }
+
+        // Utility functions
+        function getStatusText(status) {
+            const statusMap = {
+                'online': 'Online',
+                'offline': 'Offline',
+                'busy': 'Ocupado'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getPriorityText(priority) {
+            const priorityMap = {
+                'low': 'Baixa',
+                'medium': 'Média',
+                'high': 'Alta'
+            };
+            return priorityMap[priority] || priority;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        // Simulate real-time updates
+        setInterval(() => {
+            // Randomly update task progress
+            if (Math.random() < 0.2) {
+                const incompleteTasks = tasksData.filter(task => task.progress < 100);
+                if (incompleteTasks.length > 0) {
+                    const randomTask = incompleteTasks[Math.floor(Math.random() * incompleteTasks.length)];
+                    const oldProgress = randomTask.progress;
+                    randomTask.progress = Math.min(100, randomTask.progress + Math.floor(Math.random() * 15) + 5);
+                    
+                    if (randomTask.progress !== oldProgress) {
+                        loadTasks();
+                        updateStats();
+                        
+                        if (randomTask.progress === 100) {
+                            addActivityFeed(`✅ Tarefa "${randomTask.title}" foi concluída por ${randomTask.assignee}`);
+                        } else {
+                            addActivityFeed(`🔄 ${randomTask.assignee} atualizou progresso de "${randomTask.title}" para ${randomTask.progress}%`);
+                        }
+                    }
+                }
+            }
+
+            // Randomly update team member status
+            if (Math.random() < 0.1) {
+                const randomMember = teamData[Math.floor(Math.random() * teamData.length)];
+                const statuses = ['online', 'busy', 'offline'];
+                const newStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                
+                if (randomMember.status !== newStatus) {
+                    randomMember.status = newStatus;
+                    loadTeamMembers();
+                    addActivityFeed(`👤 ${randomMember.name} mudou status para ${getStatusText(newStatus)}`);
+                }
+            }
+        }, 15000); // Every 15 seconds
+
+        // Service Worker registration for offline functionality
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').then(() => {
+                console.log('Service Worker registrado com sucesso');
+            }).catch(err => {
+                console.log('Falha no registro do Service Worker:', err);
+            });
+        }
+
+        // PWA install prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            // Show install button or notification
+            console.log('PWA pode ser instalado');
+        });
+
+        // Handle app installation
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA foi instalado');
+            addActivityFeed('📱 TeamSync foi instalado como app!');
+        });
+    </script>
+</body>
+</html>
